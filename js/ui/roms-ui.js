@@ -18,7 +18,7 @@ async function cartao(j){
   nome.className = 'nome'; linha.className = 'linha';
   const rem = el('button','Remover');
   rem.onclick = () => { anexados = anexados.filter(a => a !== j.arquivo && !j.extras.includes(a)); li.remove(); };
-  const {lista:ops, aviso} = await Roms.opcoes(j);
+  const {lista:ops, aviso} = await Roms.opcoes(j).catch(e => ({aviso:'Não foi possível ler: ' + e.message}));
   if (ops) {
     const para = el('select'), btn = el('button','Converter e baixar');
     para.setAttribute('aria-label','Converter para');
@@ -28,13 +28,13 @@ async function cartao(j){
       msg.textContent = 'Convertendo… deixe esta aba aberta. Jogos grandes demoram.';
       try {
         const empacota = ['bincue','zip'].includes(para.value);
-        const fim = {bincue:'.zip', zip:'.zip', iso:'.iso', cso:'.cso', gz:'.gz', bin:'.' + (j.nome.replace(/\.ecm$/i,'').match(/\.(\w+)$/)?.[1] || 'bin')}[para.value];
-        const padrao = j.base + (para.value === 'gz' ? '.iso' : '') + fim;
-        const base = Renomear.nome(li, padrao).slice(0, -fim.length).replace(/\.iso$/i, '');
+        const fim = {bincue:'.zip', zip:'.zip', chd:'.chd', iso:'.iso', cso:'.cso', gz:'.iso.gz'}[para.value];
+        const padrao = j.base + fim;
+        const base = Renomear.nome(li, padrao).slice(0, -fim.length);
         msg.textContent = await Excluir.salvar(j.arquivo, padrao, async () => {
           const itens = await Roms.converter(j, para.value, base);
           return empacota || itens.length > 1 ? Roms.zip(itens) : itens[0].blob;
-        }, li);
+        }, li, j.extras);
       } catch (e) { msg.textContent = e.name === 'AbortError' ? 'Salvamento cancelado.' : 'Falha na conversão: ' + e.message; }
       btn.disabled = false;
     };

@@ -10,16 +10,18 @@
 <header><div class="barra"><a class="icone" href="../index.html" aria-label="Voltar ao início">←</a><div class="titulo"><h1>Transmuta</h1><div>Conversor de ROMs</div></div><span class="selo">ROM</span></div><nav class="abas" aria-label="Conversores"><a href="planilhas.html">Planilhas</a><a href="texto.html">Texto</a><a href="documentos.html">Documentos</a><a href="imagens.html">Imagens</a><a href="audio-video.html">Áudio e vídeo</a><a href="roms.html" aria-current="page">ROMs</a></nav>
 </header>
 <main>
-<label id="drop"><span class="rotulo">Arquivo de entrada</span><span class="estado">Nenhum arquivo selecionado</span><span class="dica">CUE + BIN, CCD + IMG + SUB, MDS + MDF, ISO, IMG, CSO, GZ, ECM, PBP e M3U. Anexe juntos os arquivos do mesmo jogo.</span><span class="botao">Escolher arquivo</span><input id="entrada" type="file" multiple></label>
+<label id="drop"><span class="rotulo">Arquivo de entrada</span><span class="estado">Nenhum arquivo selecionado</span><span class="dica">CHD, CUE + BIN, ISO, IMG, CSO, GZ e M3U. Anexe juntos os arquivos do mesmo jogo.</span><span class="botao">Escolher arquivo</span><input id="entrada" type="file" multiple></label>
 <label class="caixa"><input type="checkbox" id="renomear"> <span>Renomear o novo arquivo<small>Marque e digite o nome antes de converter e escolher a pasta. A extensão é colocada automaticamente.</small></span></label>
+<label class="caixa"><input type="checkbox" id="excluir"> <span>Excluir o arquivo original após a conversão<small id="excluir-aviso">A exclusão é definitiva e só é liberada depois que o novo arquivo for salvo.</small></span></label>
 <ul id="lista"></ul>
 <p class="nota">Os arquivos são processados no seu aparelho. Nada é enviado pela internet.</p>
-<details><summary>Sobre e avisos</summary><p>CHD precisa do chdman. ELF e PRX são executáveis e não se convertem. PBP criptografado da PSN não é aceito. Não há criação de PBP, ECM, CCD ou MDS. O ZIP vai até 4 GB; extraia antes de abrir no emulador. Para jogos com vários discos, anexe o M3U com os discos. Use apenas cópias de jogos que você possui.</p></details>
-<script src="../js/core/util.js"></script>
-<script src="../js/core/renomear.js"></script>
-<script src="../js/core/excluir.js"></script>
-<script src="../js/servicos/roms.js"></script>
-<script src="../js/ui/roms-ui.js"></script>
+<details><summary>Sobre e avisos</summary><p>CHD: só versão 5, de CD ou DVD. O CHD criado aqui usa compressão deflate e pode ficar maior que o do chdman. O ZIP vai até 4 GB; extraia antes de abrir no emulador. Para vários discos, anexe o M3U com os discos. Jogos grandes demoram. Use apenas cópias de jogos que você possui.</p></details>
+<script src="../js/core/util.js?v=2"></script>
+<script src="../js/core/renomear.js?v=2"></script>
+<script src="../js/core/excluir.js?v=2"></script>
+<script src="../js/servicos/roms.js?v=2"></script>
+<script src="../js/servicos/chd.js?v=2"></script>
+<script src="../js/ui/roms-ui.js?v=3"></script>
 </main>
 </body>
 </html>

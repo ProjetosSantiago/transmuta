@@ -1,9 +1,9 @@
 # Transmuta
 
+**Acesse o site:** https://projetossantiago.github.io/transmuta/index.html
+
 Conversor de arquivos que roda no navegador. Os arquivos são processados no seu aparelho e não são enviados a um servidor.
 
- Acesso ao site: https://projetossantiago.github.io/transmuta/index.html
- 
 ## Formatos
 
 | Página | Entrada | Saída |
@@ -13,6 +13,7 @@ Conversor de arquivos que roda no navegador. Os arquivos são processados no seu
 | Documentos | PDF, DOCX, ODT | PDF, DOCX, TXT, Markdown, HTML |
 | Imagens | PNG, JPG, WEBP, GIF, BMP, SVG | PNG, JPG, WEBP, PDF |
 | Áudio e vídeo | MP3, WAV, OGG, FLAC, M4A, AAC, MP4, MOV, WEBM | MP3, WAV (WEBM e MP4 para vídeos) |
+| ROMs | CHD, CUE + BIN, ISO, IMG, CSO, GZ, M3U | CHD, BIN + CUE (ZIP), ISO, CSO, ISO.GZ, conforme o jogo |
 
 A saída nunca repete o formato de entrada. Algumas opções dependem do navegador.
 
@@ -42,10 +43,11 @@ js/ui/            interface de cada página
 
 ## Bibliotecas
 
-SheetJS, jsPDF, jsPDF-AutoTable, docx, marked, DOMPurify, PDF.js, Mammoth, JSZip e lamejs. Cada uma tem sua própria licença.
+As ROMs não usam bibliotecas externas. As outras páginas usam SheetJS, jsPDF, jsPDF-AutoTable, docx, marked, DOMPurify, PDF.js, Mammoth, JSZip e lamejs. Cada uma tem sua própria licença.
 
 ## Limitações
 
+- ROMs: só CHD versão 5, de CD ou DVD (sem GD-ROM); o ZIP vai até 4 GB.
 - Documentos: o foco é o texto; layout, imagens e tabelas podem se perder.
 - PDF escaneado não tem texto para extrair. `.doc` antigo não é aceito.
 - No PDF gerado a partir de texto ou documentos, emojis e alfabetos não latinos saem como `?`.
@@ -53,4 +55,6 @@ SheetJS, jsPDF, jsPDF-AutoTable, docx, marked, DOMPurify, PDF.js, Mammoth, JSZip
 
 ## Situação dos testes
 
-Ainda não verificados com as bibliotecas reais: conversões de planilhas, saída em PDF, entrada em DOCX e saída em MP3.
+Testados no Chromium: abertura das páginas em tela estreita e larga, imagens (PNG, JPG, WEBP), áudio para WAV, texto (TXT, Markdown, HTML, DOCX), entrada ODT, ROMs (CHD, ISO, CSO, GZ, BIN + CUE, M3U) e exclusão do original.
+
+Ainda não testados: planilhas, saída em PDF, entrada em PDF e DOCX, saída em MP3, CHD criado pelo `chdman` e os arquivos gerados em emuladores.

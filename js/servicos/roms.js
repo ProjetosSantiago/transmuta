@@ -126,94 +126,11 @@ const Roms = (() => {
     return new Blob([h, idx, o.blob()]);
   }
 
-  async function ecmParaBin(arq){
-    let buf = new Uint8Array(0), base = 0, p = 0, edc = 0;
-    const pegar = async n => {
-      if (p + n > base + buf.length) { base = p; buf = await ler(arq, p, p + Math.max(n, 4e6)); }
-      const r = buf.subarray(p - base, p - base + n);
-      if (r.length < n) throw new Error('ECM incompleto');
-      p += n; return r;
-    };
-    if (ascii(await pegar(4), 0, 4) !== 'ECM\0') throw new Error('ECM inválido');
-    const o = saida(), emitir = d => { edc = soma(EDC, d, edc); o.add(d); };
-    for (;;) {
-      let c = (await pegar(1))[0], n = (c >> 2) & 31, m = 32;
-      const tipo = c & 3;
-      while (c & 128) { c = (await pegar(1))[0]; n += (c & 127) * m; m *= 128; }
-      if (n === 0xffffffff) break;
-      n++;
-      if (!tipo) { while (n) { const k = Math.min(n, 65536); emitir((await pegar(k)).slice()); n -= k; } continue; }
-      while (n--) {
-        const s = new Uint8Array(2352); s.set(SYNC);
-        if (tipo === 1) { s[15] = 1; s.set(await pegar(3), 12); s.set(await pegar(2048), 16); }
-        else { s[15] = 2; s.set(await pegar(tipo === 2 ? 2052 : 2328), 20); s.copyWithin(16, 20, 24); }
-        selar(s, tipo);
-        emitir(tipo === 1 ? s : s.slice(16));
-      }
-    }
-    if (u32(await pegar(4), 0) !== edc) throw new Error('ECM corrompido (verificação falhou)');
-    return o.blob();
-  }
-
-  // EBOOT.PBP de PS1 -> lista de discos {bin, faixas}
-  async function pbp(arq){
-    const h = await ler(arq, 0, 40);
-    if (ascii(h, 1, 3) !== 'PBP') throw new Error('PBP inválido');
-    const psar = u32(h, 36), id = ascii(await ler(arq, psar, psar + 12), 0, 12);
-    let discos = [psar];
-    if (id === 'PSTITLEIMG00') {
-      const t = await ler(arq, psar + 0x200, psar + 0x214);
-      discos = [0,1,2,3,4].map(i => u32(t, i*4)).filter(x => x).map(x => psar + x);
-    } else if (id !== 'PSISOIMG0000') throw new Error('este PBP não é um jogo de PS1 (homebrew e jogos de PSP já rodam como PBP no PPSSPP)');
-    const res = [];
-    for (const d of discos) {
-      if (ascii(await ler(arq, d, d + 8), 0, 8) !== 'PSISOIMG') throw new Error('PBP criptografado (PSN oficial) não é suportado');
-      const toc = await ler(arq, d + 0x800, d + 0xC00), idx = await ler(arq, d + 0x4000, d + 0x100000);
-      const de = v => (v >> 4) * 10 + (v & 15), tempo = p => de(toc[p]) * 4500 + de(toc[p+1]) * 75 + de(toc[p+2]);
-      const faixas = []; let total = 0;
-      for (let p = 0; p + 10 <= toc.length && toc[p]; p += 10) {
-        if (toc[p+2] === 0xA2) total = tempo(p+7) - 150;
-        else if (toc[p+2] < 0xA0) faixas.push({num:de(toc[p+2]), audio:!(toc[p] & 0x40), inicio:tempo(p+7) - 150});
-      }
-      const o = saida(); let escrito = 0;
-      for (let p = 0; p < idx.length; p += 32) {
-        const off = u32(idx, p), tam = idx[p+4] | idx[p+5] << 8;
-        if (!tam) break;
-        const parte = arq.slice(d + 0x100000 + off, d + 0x100000 + off + tam);
-        const bloco = tam === 0x9300 ? await ler(parte) : await inflar(parte, 0x9300);
-        const util = total ? bloco.subarray(0, Math.max(0, total * 2352 - escrito)) : bloco;
-        o.add(util); escrito += util.length;
-      }
-      res.push({bin:o.blob(), faixas});
-    }
-    return res;
-  }
-
   // Monta o texto de um .cue para um único .bin
   const cue = (nome, faixas) => 'FILE "' + nome + '" BINARY\r\n' + faixas.map(f =>
     '  TRACK ' + dois(f.num) + ' ' + (f.audio ? 'AUDIO' : 'MODE' + (f.modo || 2) + '/2352') + '\r\n' +
     (f.audio && f.pre != null && f.pre < f.inicio ? '    INDEX 00 ' + msf(f.pre) + '\r\n' : '') +
     '    INDEX 01 ' + msf(f.inicio) + '\r\n').join('');
-
-  function faixasCcd(t){
-    return t.split(/\[/).filter(s => s.startsWith('Entry')).map(s => {
-      const v = k => Number((s.match(new RegExp(k + '=(\\S+)')) || [])[1]);
-      return {num:v('Point'), audio:!(v('Control') & 4), inicio:v('PLBA')};
-    }).filter(f => f.num > 0 && f.num < 100).sort((a, b) => a.num - b.num);
-  }
-
-  async function faixasMds(mds){
-    const b = await ler(mds);
-    if (ascii(b, 0, 16) !== 'MEDIA DESCRIPTOR') throw new Error('MDS inválido');
-    const ses = u32(b, 0x50), blocos = b[ses + 10], ini = u32(b, ses + 20), faixas = [];
-    for (let i = 0; i < blocos; i++) {
-      const p = ini + i * 80;
-      if (b[p+4] > 0 && b[p+4] < 100) faixas.push({num:b[p+4], audio:(b[p] & 7) === 1, modo:(b[p] & 7) === 2 ? 1 : 2,
-        tam:b[p+16] | b[p+17] << 8, pos:u32(b, p+40) + u32(b, p+44) * 2**32, lba:u32(b, p+36)});
-    }
-    if (!faixas.length) throw new Error('nenhuma faixa no MDS');
-    return faixas;
-  }
 
   // Remove subcanais (setores de 2448 bytes)
   async function limpar(blob, tam){
@@ -238,98 +155,94 @@ const Roms = (() => {
   async function agrupar(arquivos){
     const mapa = new Map(arquivos.map(f => [f.name.toLowerCase(), f])), usados = new Set(), jogos = [];
     const achar = n => mapa.get(n.split(/[\\/]/).pop().toLowerCase());
-    const ordem = f => ({m3u:0, cue:1, ccd:1, mds:1}[ext(f.name)] ?? 2);
+    const ordem = f => ({m3u:0, cue:1}[ext(f.name)] ?? 2);
     for (const f of [...arquivos].sort((a, b) => ordem(a) - ordem(b))) {
       if (usados.has(f)) continue;
       const tipo = ext(f.name), base = f.name.replace(/(\.iso)?\.[^.]+$/i, '');
       const jogo = {tipo, nome:f.name, base, arquivo:f, extras:[], falta:[]};
-      const juntar = n => { const x = achar(n); if (x) { jogo.extras.push(x); usados.add(x); } else jogo.falta.push(n); return x; };
-      if (tipo === 'cue') [...(await f.text()).matchAll(/^\s*FILE\s+(?:"([^"]+)"|(\S+))/gim)].forEach(m => juntar(m[1] || m[2]));
-      if (tipo === 'ccd') { juntar(base + '.img'); if (achar(base + '.sub')) juntar(base + '.sub'); }
-      if (tipo === 'mds') juntar(base + '.mdf');
-      if (tipo === 'm3u') {
-        for (const n of (await f.text()).split(/\r?\n/).map(l => l.trim()).filter(l => l && l[0] !== '#')) {
-          const x = juntar(n);
-          if (x && ext(n) === 'cue') for (const m of (await x.text()).matchAll(/^\s*FILE\s+"([^"]+)"/gim)) juntar(m[1]);
-        }
+      const juntar = n => { const x = achar(n); if (!x) jogo.falta.push(n); else if (!jogo.extras.includes(x)) { jogo.extras.push(x); usados.add(x); } return x; };
+      const doCue = async c => { for (const m of (await c.text()).matchAll(/^\s*FILE\s+(?:"([^"]+)"|(\S+))/gim)) juntar(m[1] || m[2]); };
+      if (tipo === 'cue') await doCue(f);
+      if (tipo === 'm3u') for (const n of (await f.text()).split(/\r?\n/).map(l => l.trim()).filter(l => l && l[0] !== '#')) {
+        const x = juntar(n);
+        if (x && ext(n) === 'cue') await doCue(x);
       }
       usados.add(f); jogos.push(jogo);
     }
     return jogos;
   }
 
-  const AVISOS = {
-    chd:'CHD não pode ser convertido no navegador. Use o chdman (vem com o MAME): “chdman extractcd -i jogo.chd -o jogo.cue” ou, para criar, “chdman createcd -i jogo.cue -o jogo.chd”. DuckStation, PCSX2, NetherSX2 e PPSSPP já abrem CHD.',
-    elf:'ELF é um programa executável, não um disco. Abra direto no emulador.',
-    prx:'PRX é um módulo do PSP, não um disco. Não há conversão possível.',
-    sub:'Anexe também o .ccd e o .img deste jogo.'
-  };
+  // Lê o .cue e devolve as faixas com os dados de cada uma
+  async function faixasCue(j){
+    const faixas = []; let arq;
+    const q = t => t.split(':').reduce((a, v, i) => a + v * [4500,75,1][i], 0);
+    for (const l of (await j.arquivo.text()).split(/\r?\n/)) {
+      let m;
+      if ((m = l.match(/^\s*FILE\s+(?:"([^"]+)"|(\S+))/i))) arq = j.extras.find(f => f.name.toLowerCase() === (m[1] || m[2]).split(/[\\/]/).pop().toLowerCase());
+      else if ((m = l.match(/^\s*TRACK\s+\d+\s+(\S+)/i))) {
+        const t = {'MODE1/2352':['MODE1_RAW',2352], 'MODE2/2352':['MODE2_RAW',2352], 'AUDIO':['AUDIO',2352], 'MODE1/2048':['MODE1',2048], 'MODE2/2336':['MODE2',2336]}[m[1].toUpperCase()];
+        if (!t) throw new Error('tipo de faixa não suportado: ' + m[1]);
+        faixas.push({arq, tipo:t[0], setor:t[1], pre:0, v:false});
+      }
+      else if ((m = l.match(/^\s*INDEX\s+0?([01])\s+([\d:]+)/i))) faixas.at(-1)[m[1] === '0' ? 'i0' : 'i1'] = q(m[2]);
+      else if ((m = l.match(/^\s*PREGAP\s+([\d:]+)/i))) faixas.at(-1).pre = q(m[1]);
+    }
+    if (!faixas.length) throw new Error('.cue sem faixas');
+    faixas.forEach((f, i) => {
+      if (f.i0 != null) { f.pre = f.i1 - f.i0; f.v = true; }
+      const prox = faixas[i+1], mesmo = prox && prox.arq === f.arq;
+      f.dados = f.arq.slice((f.i0 ?? f.i1) * f.setor, mesmo ? (prox.i0 ?? prox.i1) * f.setor : f.arq.size);
+    });
+    return faixas;
+  }
 
   async function opcoes(j){
-    if (AVISOS[j.tipo]) return {aviso:AVISOS[j.tipo]};
     if (j.tipo === 'bin') return {aviso:'O .bin só é convertido junto com o .cue. Anexe também o .cue.'};
-    if (j.tipo === 'mdf') return {aviso:'Anexe também o .mds deste jogo.'};
     if (j.falta.length) return {aviso:'Anexe também: ' + j.falta.join(', ')};
-    const disco = {bincue:'BIN + CUE em ZIP (PS1: DuckStation, ARMSX1)', iso:'ISO (PS2 / PSP)', cso:'CSO (PSP e PS2)', gz:'ISO.GZ (PS2: PCSX2, NetherSX2, ARMSX2)'};
+    const t = {chd:'CHD (DuckStation, PCSX2, NetherSX2, PPSSPP)', bincue:'BIN + CUE em ZIP (PS1: DuckStation, ARMSX1)', iso:'ISO (PS2 / PSP)', cso:'CSO (PSP e PS2)', gz:'ISO.GZ (PS2: PCSX2, NetherSX2, ARMSX2)'};
+    const so = (...k) => ({lista:Object.fromEntries(k.map(x => [x, t[x]]))});
     if (j.tipo === 'm3u') return {lista:{zip:'M3U + discos em um ZIP'}};
-    if (j.tipo === 'pbp') return {lista:{bincue:disco.bincue}};
-    if (j.tipo === 'ecm') return {lista:{bin:'Restaurar arquivo original (remover ECM)'}};
-    if (['cue','ccd','mds'].includes(j.tipo)) {
-      const l = {...disco};
-      if (j.tipo === 'cue') delete l.bincue;
-      return {lista:l};
+    if (j.tipo === 'cue') {
+      const f = await faixasCue(j);
+      return f.length === 1 && f[0].tipo !== 'AUDIO' ? so('chd','iso','cso','gz') : so('chd');
     }
-    if (j.tipo === 'img' && (await setor(j.arquivo)).tam !== 2048) return {lista:{bincue:disco.bincue, iso:disco.iso, cso:disco.cso, gz:disco.gz}};
-    if (['iso','img','cso','gz'].includes(j.tipo)) {
-      const l = {...disco}; delete l[j.tipo === 'img' ? 'iso' : j.tipo];
-      if (j.tipo === 'img') l.iso = disco.iso;
-      return {lista:l};
+    if (j.tipo === 'chd') {
+      const c = await Chd.abrir(j.arquivo);
+      if (c.dvd) return so('iso','cso','gz');
+      return c.faixas.length === 1 && c.faixas[0].TYPE !== 'AUDIO' ? so('bincue','iso','cso','gz') : so('bincue');
     }
+    if (j.tipo === 'img' && (await setor(j.arquivo)).tam !== 2048) return so('chd','bincue','iso','cso','gz');
+    if (['iso','img','cso','gz'].includes(j.tipo)) return so(...['chd','bincue','iso','cso','gz'].filter(k => k !== j.tipo));
     return {aviso:'Formato não reconhecido.'};
   }
 
   // Devolve {nome, blob}[]
   async function converter(j, para, base){
     const um = (e, blob) => [{nome:base + '.' + e, blob}];
-    const par = (nome, bin, faixas) => [{nome:nome + '.bin', blob:bin}, {nome:nome + '.cue', blob:new Blob([cue(nome + '.bin', faixas)])}];
+    const par = (bin, c) => [{nome:base + '.bin', blob:bin}, {nome:base + '.cue', blob:c}];
+    const simples = modo => new Blob([cue(base + '.bin', [{num:1, inicio:0, modo}])]);
     if (para === 'zip') return [j.arquivo, ...j.extras].map(f => ({nome:f.name, blob:f}));
-    if (j.tipo === 'ecm') { const n = j.nome.replace(/\.ecm$/i, ''); return [{nome:base + '.' + (n.includes('.') ? ext(n) : 'bin'), blob:await ecmParaBin(j.arquivo)}]; }
-    if (j.tipo === 'pbp') {
-      const d = await pbp(j.arquivo), nomes = d.map((_, i) => base + (d.length > 1 ? ' (Disc ' + (i+1) + ')' : ''));
-      const r = d.flatMap((x, i) => par(nomes[i], x.bin, x.faixas));
-      if (d.length > 1) r.push({nome:base + '.m3u', blob:new Blob([nomes.map(n => n + '.cue').join('\r\n')])});
-      return r;
-    }
-    let bin, faixas, iso, tam = 2352;
-    if (j.tipo === 'cue') {
-      const t = await j.arquivo.text();
-      if (j.extras.length !== 1 || (t.match(/^\s*TRACK/gim) || []).length !== 1 || !/MODE[12]\/2352/i.test(t))
-        throw new Error('só é possível gerar ISO, CSO ou GZ de um jogo com uma única faixa de dados');
-      bin = j.extras[0];
-    } else if (j.tipo === 'ccd') { bin = j.extras[0]; faixas = faixasCcd(await j.arquivo.text()); }
-    else if (j.tipo === 'mds') {
-      const f = await faixasMds(j.arquivo), mdf = j.extras[0], partes = [];
-      let setores = 0; faixas = [];
-      for (const [i, x] of f.entries()) {
-        const fim = f[i+1] ? f[i+1].pos : mdf.size;
-        const dados = await limpar(mdf.slice(x.pos, fim), x.tam);
-        faixas.push({...x, inicio:setores}); partes.push(dados); setores += dados.size / (x.tam === 2048 ? 2048 : 2352);
-      }
-      if (f.every(x => x.tam === 2048)) { iso = new Blob(partes); }
-      else if (f.some(x => x.tam === 2048)) throw new Error('MDS com tipos de setor misturados não é suportado');
-      else bin = new Blob(partes);
+    let bin, iso, modo = 2;
+    if (j.tipo === 'chd') {
+      const r = await Chd.extrair(await Chd.abrir(j.arquivo));
+      if (r.iso) iso = r.iso;
+      else if (para === 'bincue') return par(r.bin, r.cue(base + '.bin'));
+      else if (r.dados === 2048) iso = r.bin;
+      else bin = r.bin;
+    } else if (j.tipo === 'cue') {
+      const f = await faixasCue(j);
+      if (para === 'chd') return um('chd', await Chd.criar({faixas:f}));
+      if (f[0].setor === 2048) iso = f[0].dados; else bin = f[0].dados;
     } else {
       if (j.tipo === 'cso') iso = await descompactarCso(j.arquivo);
       else if (j.tipo === 'gz') iso = await passar(j.arquivo, new DecompressionStream('gzip'));
       else iso = j.arquivo;
       const s = await setor(iso);
-      if (s.tam !== 2048) { bin = await limpar(iso, s.tam); iso = null; faixas = [{num:1, inicio:0, modo:s.modo}]; }
+      if (s.tam !== 2048) { bin = await limpar(iso, s.tam); iso = null; modo = s.modo; }
     }
-    if (para === 'bincue') return iso ? par(base, await isoParaBin(iso), [{num:1, inicio:0}]) : par(base, bin, faixas);
-    if (!iso) {
-      if (faixas && faixas.length !== 1) throw new Error('o disco tem várias faixas; use BIN + CUE');
-      iso = await binParaIso(bin, tam);
-    }
+    if (para === 'chd') return um('chd', await Chd.criar(iso ? {iso} : {faixas:[{tipo:'MODE' + modo + '_RAW', setor:2352, pre:0, dados:bin}]}));
+    if (para === 'bincue') return iso ? par(await isoParaBin(iso), simples(2)) : par(bin, simples(modo));
+    if (!iso) iso = await binParaIso(bin, 2352);
     if (para === 'cso') return um('cso', await compactarCso(iso));
     if (para === 'gz') return um('iso.gz', await passar(iso, new CompressionStream('gzip')));
     return um('iso', iso);
@@ -354,5 +267,14 @@ const Roms = (() => {
     return new Blob([...partes, ...central, f], {type:'application/zip'});
   }
 
-  return {agrupar, opcoes, converter, zip};
+  // Recria sync e ECC de um setor guardado sem eles no CHD
+  function eccSetor(s){
+    s.set(SYNC);
+    const end = s.slice(12, 16);
+    if (s[15] === 2) s.fill(0, 12, 16);
+    ecc(s, 86, 24, 2, 86, 2076); ecc(s, 52, 43, 86, 88, 2248);
+    s.set(end, 12);
+  }
+
+  return {agrupar, opcoes, converter, zip, saida, passar, inflar, eccSetor, msf, dois};
 })();

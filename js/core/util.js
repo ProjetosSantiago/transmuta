@@ -1,7 +1,7 @@
 // Camada core: funções sem interface
 const Util = {
   esc: s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'),
-  semExtensao: n => n.replace(/\.[^.]+$/,''),
+  semExtensao: n => n.replace(/(\.iso\.gz|\.[^.]+)$/i,''),
   baixar(blob, nome){
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = nome; a.click();

@@ -29,11 +29,15 @@ const Excluir = (() => {
   });
 
   // Converte e salva. Devolve a mensagem para mostrar no cartão
-  async function salvar(arq, nome, gerar, li){
+  async function salvar(arq, nome, gerar, li, extras = []){
     li.querySelector('.apagar')?.remove();
-    const original = originais.get(chave(arq));
+    // jogos com vários arquivos: só exclui se houver acesso a todos
+    const arquivos = [arq, ...extras], handles = arquivos.map(f => originais.get(chave(f)));
+    const original = handles.every(Boolean);
+    const nomes = arquivos.map(f => f.name).join(', ');
     nome = Renomear.nome(li, nome);
     const excluir = marcado() && original;
+    const rotulo = extras.length ? 'Excluir originais: ' : 'Excluir original: ';
     const semExclusao = marcado() && !original ? '. Original mantido: anexe o arquivo de novo para poder excluí-lo.' : '';
     // Sem a janela "Salvar como", o navegador baixa para a pasta de downloads
     if (!window.showSaveFilePicker) {
@@ -41,7 +45,7 @@ const Excluir = (() => {
       return 'Convertido: ' + nome + semExclusao;
     }
     const destino = await showSaveFilePicker({suggestedName:nome});
-    if (original && await destino.isSameEntry(original)) throw new Error('escolha um nome diferente do original');
+    for (const h of handles) if (h && await destino.isSameEntry(h)) throw new Error('escolha um nome diferente do original');
     let blob;
     try { blob = await gerar(); }
     catch (erro) {
@@ -56,16 +60,19 @@ const Excluir = (() => {
 
     if (!excluir || !blob.size) return 'Salvo: ' + destino.name + semExclusao;
 
-    const botao = Object.assign(document.createElement('button'), {type:'button', className:'apagar', textContent:'Excluir original: ' + arq.name});
+    const botao = Object.assign(document.createElement('button'), {type:'button', className:'apagar', textContent:rotulo + nomes});
     botao.onclick = async () => {
       botao.disabled = true;
       const msg = li.querySelector('small');
       try {
-        await original.remove();
-        originais.delete(chave(arq));
+        for (const [i, f] of arquivos.entries()) {
+          if (!originais.has(chave(f))) continue;
+          await handles[i].remove();
+          originais.delete(chave(f));
+        }
         li.querySelectorAll('.linha button, select').forEach(x => x.disabled = x.textContent !== 'Remover');
         botao.remove();
-        msg.textContent = 'Original excluído: ' + arq.name;
+        msg.textContent = 'Excluído: ' + nomes;
       } catch (erro) {
         botao.disabled = false;
         msg.textContent = 'Não foi possível excluir o original: ' + erro.message;

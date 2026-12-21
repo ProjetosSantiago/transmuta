@@ -22,7 +22,7 @@ const Renomear = (() => {
   // Recebe o nome padrão (com extensão) e devolve o nome final
   function nome(li, padrao){
     if (!ligado()) return padrao;
-    const ext = padrao.slice(padrao.lastIndexOf('.'));
+    const ext = (padrao.match(/(\.iso\.gz|\.[^.]+)$/i) || [''])[0];
     let base = li.querySelector('.novo-nome').value.replace(/[\\/:*?"<>|]/g, '_').trim();
     if (base.toLowerCase().endsWith(ext.toLowerCase())) base = base.slice(0, -ext.length);
     return base ? base + ext : padrao;
