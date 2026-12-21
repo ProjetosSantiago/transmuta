@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Imagens · Transmuta</title>
+<link rel="stylesheet" href="../css/estilo.css">
+</head>
+<body>
+<header><div class="barra"><a class="icone" href="../index.html" aria-label="Voltar ao início">←</a><div class="titulo"><h1>Transmuta</h1><div>Conversor de imagens</div></div><span class="selo">IMG</span></div></header>
+<main>
+<label id="drop"><span class="rotulo">Arquivo de entrada</span><span class="estado">Nenhum arquivo selecionado</span><span class="dica">PNG, JPG, WEBP, GIF, BMP e SVG.</span><span class="botao">Escolher arquivo</span><input id="entrada" type="file" multiple></label>
+<label class="caixa"><input type="checkbox" id="renomear"> <span>Renomear o novo arquivo<small>Marque e digite o nome antes de converter e escolher a pasta. A extensão é colocada automaticamente.</small></span></label>
+<label class="caixa"><input type="checkbox" id="excluir"> <span>Excluir o arquivo original após a conversão<small id="excluir-aviso">A exclusão é definitiva e só é liberada depois que o novo arquivo for salvo.</small></span></label>
+<ul id="lista"></ul>
+<p class="nota">Os arquivos são processados no seu aparelho. É preciso internet para carregar as bibliotecas.</p>
+<details><summary>Sobre e avisos</summary><p>GIF animado vira só um quadro. Em JPG e PDF, a transparência vira fundo branco.</p></details>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="../js/core/util.js"></script>
+<script src="../js/core/renomear.js"></script>
+<script src="../js/core/excluir.js"></script>
+<script src="../js/servicos/imagens.js"></script>
+<script src="../js/ui/imagens-ui.js"></script>
+</main>
+</body>
+</html>

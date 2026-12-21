@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planilhas · Transmuta</title>
+<link rel="stylesheet" href="../css/estilo.css">
+</head>
+<body>
+<header><div class="barra"><a class="icone" href="../index.html" aria-label="Voltar ao início">←</a><div class="titulo"><h1>Transmuta</h1><div>Conversor de planilhas</div></div><span class="selo">XLSX</span></div></header>
+<main>
+<label id="drop"><span class="rotulo">Arquivo de entrada</span><span class="estado">Nenhum arquivo selecionado</span><span class="dica">XLSX, XLS, ODS, CSV e JSON.</span><span class="botao">Escolher arquivo</span><input id="entrada" type="file" multiple></label>
+<label class="caixa"><input type="checkbox" id="renomear"> <span>Renomear o novo arquivo<small>Marque e digite o nome antes de converter e escolher a pasta. A extensão é colocada automaticamente.</small></span></label>
+<label class="caixa"><input type="checkbox" id="excluir"> <span>Excluir o arquivo original após a conversão<small id="excluir-aviso">A exclusão é definitiva e só é liberada depois que o novo arquivo for salvo.</small></span></label>
+<ul id="lista"></ul>
+<p class="nota">Os arquivos são processados no seu aparelho. É preciso internet para carregar as bibliotecas.</p>
+<details><summary>Sobre e avisos</summary><p>Fórmulas e formatação podem se perder. No PDF, emojis e alfabetos não latinos podem sair errados.</p></details>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="../js/core/util.js"></script>
+<script src="../js/core/renomear.js"></script>
+<script src="../js/core/excluir.js"></script>
+<script src="../js/servicos/planilhas.js"></script>
+<script src="../js/ui/planilhas-ui.js"></script>
+</main>
+</body>
+</html>
