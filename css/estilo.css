@@ -37,3 +37,13 @@ summary{font-weight:700;cursor:pointer}
 .caixa small{font-weight:400}
 .apagar{background:var(--card);color:#ff9d9d;border:1.5px solid #ff9d9d;margin-top:12px;overflow-wrap:anywhere}
 .novo-nome{width:100%;font:inherit;margin-top:12px;padding:12px;border:1.5px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink)}
+.abas{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:560px;margin:auto;padding:0 16px 12px}
+.abas a{color:var(--ink);text-decoration:none;font-size:.85rem;font-weight:700;padding:7px 12px;border:1.5px solid var(--line);border-radius:99px;background:var(--card)}
+.abas a:hover{border-color:var(--acc)}
+.abas a[aria-current]{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.inicio .barra,.inicio main{max-width:760px}
+.opcao{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:18px;align-items:center;margin-bottom:18px}
+.opcao a{margin:0}
+.opcao p{margin:0;color:var(--mute)}
+.opcao strong{color:var(--ink)}
+@media (max-width:600px){.opcao{grid-template-columns:1fr;gap:8px;margin-bottom:24px}.opcao p{padding:0 8px}}
