@@ -12,6 +12,13 @@ async function adicionar(arquivos){
     de.value = await Imagens.detectar(arq).catch(() => '');
     de.setAttribute('aria-label','Formato de origem');
     para.setAttribute('aria-label','Converter para');
+    const largura = el('input'), qual = el('input');
+    Object.assign(largura, {type:'number', min:1, max:16000, placeholder:'Original', className:'largura'});
+    Object.assign(qual, {type:'range', min:10, max:100, value:92});
+    largura.setAttribute('aria-label','Largura em pixels (altura proporcional)');
+    qual.setAttribute('aria-label','Qualidade para JPG, WEBP e PDF');
+    const previa = el('img'); previa.className = 'previa'; previa.alt = 'Pré-visualização de ' + arq.name;
+    previa.src = URL.createObjectURL(arq); previa.onload = previa.onerror = () => URL.revokeObjectURL(previa.src);
     const atualizar = () => {
       para.replaceChildren(...Imagens.saidas(de.value).map(f => new Option(Imagens.nomes[f], f)));
       btn.disabled = !de.value;
@@ -21,14 +28,19 @@ async function adicionar(arquivos){
     btn.onclick = async () => {
       btn.disabled = true;
       try {
+        let tamanhos = '';
         const saida = Util.semExtensao(arq.name) + '.' + para.value;
-        msg.textContent = await Excluir.salvar(arq, saida, async () => Imagens.converter(await Imagens.ler(arq, de.value), para.value), li);
+        msg.textContent = await Excluir.salvar(arq, saida, async () => {
+          const b = await Imagens.converter(await Imagens.ler(arq, de.value), para.value, {largura:+largura.value, qualidade:qual.value / 100});
+          tamanhos = ` (${(arq.size / 1024).toFixed(1)} KB → ${(b.size / 1024).toFixed(1)} KB)`;
+          return b;
+        }, li) + tamanhos;
       } catch (e) { msg.textContent = e.name === 'AbortError' ? 'Salvamento cancelado.' : 'Falha na conversão: ' + e.message; }
       btn.disabled = false;
     };
     const rem = el('button','Remover'); rem.onclick = () => li.remove();
-    linha.append('De', de, 'Para', para, btn, rem);
-    li.append(nome, linha, msg); lista.append(li);
+    linha.append('De', de, 'Para', para, 'Largura (px)', largura, 'Qualidade', qual, btn, rem);
+    li.append(nome, previa, linha, msg); lista.append(li);
     atualizar();
   }
 }

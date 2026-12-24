@@ -69,3 +69,21 @@ details.hamburguer{padding:0;text-align:left}
 .consoles small{font-weight:400;font-size:.75rem}
 .consoles a[aria-current],.abas .consoles a[aria-current]{border-color:var(--acc);background:var(--card);color:var(--ink)}
 .escolha #drop,.escolha .caixa,.escolha .registro,.escolha main .nota,.escolha main>details{display:none}
+
+:root[data-theme=light]{color-scheme:light;--bg:#f6f5fb;--card:#fff;--ink:#1c1a27;--mute:#5d5a6b;--acc:#5843e0;--on:#fff;--line:#dcd9e8}
+:root[data-theme=light] .apagar{color:#b3261e;border-color:#b3261e}
+.barra .tema{width:44px;height:44px;flex:none;padding:0;border-radius:50%;background:var(--card);color:var(--ink);border:1.5px solid var(--line)}
+.inicio .barra,.inicio main{max-width:1040px}
+.busca{width:100%;font:inherit;padding:14px 18px;margin-bottom:18px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+.inicio .menu{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
+.inicio .menu .rotulo{grid-column:1/-1;margin:0}
+.inicio .opcao{display:flex;flex-direction:column;align-items:stretch;gap:12px;margin:0;padding:18px;background:var(--card);border:1.5px solid var(--line);border-radius:16px;transition:border-color .15s}
+.inicio .opcao[hidden]{display:none}
+.inicio .opcao:hover,.inicio .opcao:focus-within{border-color:var(--acc)}
+.inicio .opcao>a,.inicio .opcao summary{padding:0;border:0;margin:0;background:none}
+.inicio .opcao>a::after{content:"Abrir ferramenta";display:block;color:var(--acc);font-weight:700;margin-top:8px}
+.previa{display:block;max-width:100%;max-height:220px;margin:12px auto 0}
+.historico{margin-top:28px}
+.historico h2{font-size:1.1rem}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.largura{width:100%;font:inherit;padding:10px;border:1.5px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink)}

@@ -26,10 +26,11 @@ const Imagens = {
     finally { URL.revokeObjectURL(url); }
   },
 
-  async converter(img, para){
+  async converter(img, para, {largura, qualidade = .92} = {}){
     const c = document.createElement('canvas');
-    c.width = img.naturalWidth || 1024;
-    c.height = img.naturalHeight || 1024;
+    const w0 = img.naturalWidth || 1024, h0 = img.naturalHeight || 1024;
+    c.width = largura > 0 ? Math.round(largura) : w0;
+    c.height = Math.max(1, Math.round(h0 * c.width / w0));
     const g = c.getContext('2d');
     // JPG e PDF não têm transparência: fundo branco
     if (para === 'jpg' || para === 'pdf') { g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); }
@@ -37,11 +38,11 @@ const Imagens = {
     if (para === 'pdf') {
       const w = c.width * .75, h = c.height * .75;
       const pdf = new jspdf.jsPDF({unit:'pt', format:[w,h], orientation:w > h ? 'l' : 'p'});
-      pdf.addImage(c.toDataURL('image/jpeg', .92), 'JPEG', 0, 0, w, h);
+      pdf.addImage(c.toDataURL('image/jpeg', qualidade), 'JPEG', 0, 0, w, h);
       return pdf.output('blob');
     }
     const tipo = 'image/' + (para === 'jpg' ? 'jpeg' : para);
-    const blob = await new Promise(r => c.toBlob(r, tipo, .92));
+    const blob = await new Promise(r => c.toBlob(r, tipo, qualidade));
     if (!blob) throw new Error('imagem grande demais para este aparelho');
     return blob;
   }

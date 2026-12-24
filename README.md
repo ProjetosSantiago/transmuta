@@ -62,3 +62,14 @@ As ROMs usam a fzstd (abrir zstd) e a @hpcc-js/wasm-zstd (compactar 3DS). As out
 Testados no Chromium: abertura das páginas em tela estreita e larga, imagens (PNG, JPG, WEBP), áudio para WAV, texto (TXT, Markdown, HTML, DOCX), entrada ODT, ROMs (CHD, ISO, CSO, GZ, BIN + CUE, M3U) e exclusão do original.
 
 Ainda não testados: planilhas, saída em PDF, entrada em PDF e DOCX, saída em MP3, CHD criado pelo `chdman` e os arquivos gerados em emuladores.
+
+## Novidades desta versão
+
+- Página inicial em cartões, responsiva, com busca por nome ou extensão.
+- Tema claro e escuro.
+- Histórico local das últimas 50 conversões (só metadados), com opção de limpar.
+- Imagens: pré-visualização, largura (altura proporcional), qualidade e comparação de tamanho.
+
+Internet: as bibliotecas vêm de CDN. O modo offline só funciona depois que o navegador as guarda em cache.
+
+Ainda não implementado: ferramentas de PDF (unir, dividir, girar, comprimir), ZIP de todo o lote, "converter todos", favoritos, central de arquivos, corte de mídia, abas de planilha além do que já existia, verificação de ROMs além do que já existia.

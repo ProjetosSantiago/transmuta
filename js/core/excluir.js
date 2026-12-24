@@ -29,7 +29,26 @@ const Excluir = (() => {
   });
 
   // Converte e salva. Devolve a mensagem para mostrar no cartão
+  // Guarda só os dados da conversão (nunca o arquivo), no máximo 50 itens
+  function registrar(item){
+    try {
+      const k = 'transmuta-historico', l = JSON.parse(localStorage.getItem(k)) || [];
+      localStorage.setItem(k, JSON.stringify([item, ...l].slice(0, 50)));
+    } catch {}
+  }
   async function salvar(arq, nome, gerar, li, extras = []){
+    const ext = n => (n.match(/\.(iso\.gz|[^.]+)$/i)?.[1] || '?').toUpperCase();
+    const item = {nome:arq.name, data:Date.now(), de:ext(arq.name), para:ext(nome), antes:[arq, ...extras].reduce((s, f) => s + f.size, 0), depois:null};
+    try {
+      const msg = await salvarArquivo(arq, nome, async () => { const b = await gerar(); item.depois = b.size; return b; }, li, extras);
+      registrar({...item, status:'Concluída'});
+      return msg;
+    } catch (erro) {
+      registrar({...item, status:erro.name === 'AbortError' ? 'Cancelada' : 'Falhou'});
+      throw erro;
+    }
+  }
+  async function salvarArquivo(arq, nome, gerar, li, extras){
     li.querySelector('.apagar')?.remove();
     // jogos com vários arquivos: só exclui se houver acesso a todos
     const arquivos = [arq, ...extras], handles = arquivos.map(f => originais.get(chave(f)));
