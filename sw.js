@@ -1,5 +1,5 @@
 // Modo offline: guarda o site e as bibliotecas externas neste aparelho
-const CACHE = 'transmuta-v2';
+const CACHE = 'transmuta-v3';
 const LOCAIS = ["./", "manifest.webmanifest", "icones/192.png", "icones/512.png", "index.html", "paginas/roms.html", "paginas/audio-video.html", "paginas/imagens.html", "paginas/documentos.html", "paginas/texto.html", "paginas/planilhas.html", "css/estilo.css", "js/core/consoles.js", "js/core/excluir.js", "js/core/painel.js", "js/core/renomear.js", "js/core/tarefa.js", "js/core/util.js", "js/pwa.js", "js/servicos/cartuchos.js", "js/servicos/chd.js", "js/servicos/documentos.js", "js/servicos/imagens.js", "js/servicos/midia.js", "js/servicos/n64.js", "js/servicos/outros.js", "js/servicos/planilhas.js", "js/servicos/roms.js", "js/servicos/texto.js", "js/ui/documentos-ui.js", "js/ui/imagens-ui.js", "js/ui/menu-consoles.js", "js/ui/midia-ui.js", "js/ui/planilhas-ui.js", "js/ui/roms-ui.js", "js/ui/texto-ui.js", "js/worker-roms.js"];
 const EXTERNOS = [
  "https://cdn.jsdelivr.net/npm/@hpcc-js/wasm-zstd@1.17.0/dist/index.js",

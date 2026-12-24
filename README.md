@@ -73,3 +73,9 @@ Ainda não testados: planilhas, saída em PDF, entrada em PDF e DOCX, saída em 
 Internet: as bibliotecas vêm de CDN. O modo offline só funciona depois que o navegador as guarda em cache.
 
 Ainda não implementado: ferramentas de PDF (unir, dividir, girar, comprimir), ZIP de todo o lote, "converter todos", favoritos, central de arquivos, corte de mídia, abas de planilha além do que já existia, verificação de ROMs além do que já existia.
+
+## Novo design
+
+Menu lateral recolhível (gaveta no celular), painel inicial com ícones, favoritos e busca no cabeçalho; nas páginas de conversão, opções recolhíveis, tamanho e estado de cada arquivo.
+
+Limitações: não há envio de arquivos pela página inicial nem área separada de resultados (o resultado aparece no cartão do próprio arquivo).
