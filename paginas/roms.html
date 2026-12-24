@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ROMs · Transmuta</title>
-<link rel="stylesheet" href="../css/estilo.css?v=3">
+<link rel="stylesheet" href="../css/estilo.css?v=4">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#141318">
 </head>
 <body>
 <header><div class="barra"><a class="icone" href="../index.html" aria-label="Voltar ao início">←</a><div class="titulo"><h1>Transmuta</h1><div>Conversor de ROMs</div></div><span class="selo">ROM</span></div><nav class="abas" aria-label="Conversores"><a href="planilhas.html">Planilhas</a><a href="texto.html">Texto</a><a href="documentos.html">Documentos</a><a href="imagens.html">Imagens</a><a href="audio-video.html">Áudio e vídeo</a><a href="roms.html" aria-current="page">ROMs</a></nav>
@@ -15,13 +17,21 @@
 <label class="caixa"><input type="checkbox" id="excluir"> <span>Excluir o arquivo original após a conversão<small id="excluir-aviso">A exclusão é definitiva e só é liberada depois que o novo arquivo for salvo.</small></span></label>
 <ul id="lista"></ul>
 <p class="nota">Os arquivos são processados no seu aparelho. Nada é enviado pela internet.</p>
-<details><summary>Sobre e avisos</summary><p>CHD: só versão 5, de CD ou DVD. O CHD criado aqui usa compressão deflate e pode ficar maior que o do chdman. O ZIP vai até 4 GB; extraia antes de abrir no emulador. Para vários discos, anexe o M3U com os discos. Jogos grandes demoram. Use apenas cópias de jogos que você possui.</p></details>
-<script src="../js/core/util.js?v=2"></script>
+<details><summary>Sobre e avisos</summary><p>Nintendo 64: .z64 e .n64 mudam só a ordem dos bytes. Cartuchos: a maioria das conversões só troca a extensão; SNES remove o cabeçalho de 512 bytes e Mega Drive reorganiza o SMD e decodifica o MDX. NES: iNES e UNIF só nos mappers 0, 1, 2, 3, 4, 7 e 66; no FDS, adiciona ou remove o cabeçalho. CHD: só versão 5, de CD ou DVD. O CHD criado aqui usa compressão deflate e pode ficar maior que o do chdman. O ZIP vai até 4 GB; extraia antes de abrir no emulador. Para vários discos, anexe o M3U com os discos. Jogos grandes demoram. Use apenas cópias de jogos que você possui.</p></details>
+<script src="../js/core/consoles.js?v=3"></script>
+<script src="../js/ui/menu-consoles.js?v=3"></script>
+<script src="../js/core/util.js?v=3"></script>
 <script src="../js/core/renomear.js?v=2"></script>
 <script src="../js/core/excluir.js?v=2"></script>
-<script src="../js/servicos/roms.js?v=2"></script>
-<script src="../js/servicos/chd.js?v=2"></script>
-<script src="../js/ui/roms-ui.js?v=3"></script>
+<script src="../js/servicos/roms.js?v=6"></script>
+<script src="https://cdn.jsdelivr.net/npm/fzstd@0.1.1/umd/index.js"></script>
+<script src="../js/servicos/chd.js?v=4"></script>
+<script src="../js/servicos/n64.js?v=2"></script>
+<script src="../js/servicos/cartuchos.js?v=3"></script>
+<script src="../js/servicos/outros.js?v=5"></script>
+<script src="../js/core/tarefa.js?v=1"></script>
+<script src="../js/ui/roms-ui.js?v=12"></script>
 </main>
+<script src="../js/pwa.js"></script>
 </body>
 </html>

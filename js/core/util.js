@@ -18,7 +18,7 @@ addEventListener('DOMContentLoaded', () => {
   document.querySelector('.nota').before(reg);
   const estado = document.querySelector('.estado');
   new MutationObserver(() => {
-    const n = lista.children.length;
+    const n = lista.querySelectorAll(':scope > li:not(.pacote)').length;
     estado.textContent = n === 0 ? 'Nenhum arquivo selecionado' : n === 1 ? '1 arquivo selecionado' : n + ' arquivos selecionados';
   }).observe(lista, {childList:true});
   new MutationObserver(ms => ms.forEach(m => {

@@ -155,7 +155,7 @@ const Roms = (() => {
   async function agrupar(arquivos){
     const mapa = new Map(arquivos.map(f => [f.name.toLowerCase(), f])), usados = new Set(), jogos = [];
     const achar = n => mapa.get(n.split(/[\\/]/).pop().toLowerCase());
-    const ordem = f => ({m3u:0, cue:1}[ext(f.name)] ?? 2);
+    const ordem = f => ({m3u:0, cue:1, gdi:1}[ext(f.name)] ?? 2);
     for (const f of [...arquivos].sort((a, b) => ordem(a) - ordem(b))) {
       if (usados.has(f)) continue;
       const tipo = ext(f.name), base = f.name.replace(/(\.iso)?\.[^.]+$/i, '');
@@ -163,9 +163,11 @@ const Roms = (() => {
       const juntar = n => { const x = achar(n); if (!x) jogo.falta.push(n); else if (!jogo.extras.includes(x)) { jogo.extras.push(x); usados.add(x); } return x; };
       const doCue = async c => { for (const m of (await c.text()).matchAll(/^\s*FILE\s+(?:"([^"]+)"|(\S+))/gim)) juntar(m[1] || m[2]); };
       if (tipo === 'cue') await doCue(f);
+      if (tipo === 'gdi') for (const m of (await f.text()).matchAll(/^[ \t]*\d+[ \t]+\d+[ \t]+\d+[ \t]+\d+[ \t]+(?:"([^"]+)"|(\S+))/gm)) juntar(m[1] || m[2]);
       if (tipo === 'm3u') for (const n of (await f.text()).split(/\r?\n/).map(l => l.trim()).filter(l => l && l[0] !== '#')) {
         const x = juntar(n);
         if (x && ext(n) === 'cue') await doCue(x);
+        if (x && ext(n) === 'gdi') for (const m of (await x.text()).matchAll(/^[ \t]*\d+[ \t]+\d+[ \t]+\d+[ \t]+\d+[ \t]+(?:"([^"]+)"|(\S+))/gm)) juntar(m[1] || m[2]);
       }
       usados.add(f); jogos.push(jogo);
     }
@@ -196,7 +198,54 @@ const Roms = (() => {
     return faixas;
   }
 
-  async function opcoes(j){
+  async function opcoes(j, con){
+    if (!con.entradas.includes(j.tipo)) return {aviso:'Arquivos .' + j.tipo + ' não são usados nesta página (' + con.nome + ').'};
+    if (con.extra) return Outros.opcoes(j, con);
+    if (con.cart) return Cartuchos.opcoes(j, con);
+    if (con.id === 'n64') {
+      if (j.tipo === 'ndd') return {aviso:'Discos de 64DD (.ndd) não têm conversão: abra direto no emulador.'};
+      const de = await N64.formato(j.arquivo);
+      const nomes = {z64:'Z64 (big-endian)', n64:'N64 (little-endian)', v64:'V64 (byte-swapped)'};
+      return {lista:Object.fromEntries(Object.entries(nomes).filter(([k]) => k !== de))};
+    }
+    const r = await formatos(j);
+    if (!r.lista) return r;
+    let ok = Object.entries(r.lista).filter(([k]) => con.saidas.includes(k));
+    const paraIso = k => ['iso','cso','gz'].includes(k);
+    if (ok.some(([k]) => paraIso(k)) && !(await cabeEmIso(j))) ok = ok.filter(([k]) => !paraIso(k));
+    if (!ok.length) return {aviso:'Não há conversão deste arquivo para ' + con.nome + '.'};
+    return {lista:Object.fromEntries(ok.map(([k, t]) => [k, {chd:'CHD', bincue:'BIN + CUE em ZIP', iso:'ISO', cso:'CSO', gz:'ISO.GZ', zip:t}[k]]))};
+  }
+
+  // Lê o disco inteiro antes de oferecer ISO, CSO ou ISO.GZ
+  async function cabeEmIso(j){
+    let bin, tam = 2352;
+    if (j.tipo === 'chd') {
+      const c = await Chd.abrir(j.arquivo);
+      if (c.gd) return {aviso:'CHD de GD-ROM: use a página do Dreamcast.'};
+      if (c.dvd) return true;
+      const r = await Chd.extrair(c);
+      bin = r.bin; tam = r.dados;
+    } else if (j.tipo === 'cue') {
+      const [f] = await faixasCue(j);
+      bin = f.dados; tam = f.setor;
+    } else {
+      const disco = j.tipo === 'cso' ? await descompactarCso(j.arquivo)
+        : j.tipo === 'gz' ? await passar(j.arquivo, new DecompressionStream('gzip')) : j.arquivo;
+      const s = await setor(disco);
+      if (s.tam === 2048) return disco.size % 2048 === 0;
+      bin = await limpar(disco, s.tam);
+    }
+    if (tam === 2048) return true;
+    if (tam !== 2352) return false;
+    for (let p = 0; p < bin.size; p += 2352 * 512) {
+      const d = await ler(bin, p, p + 2352 * 512);
+      for (let i = 0; i + 2352 <= d.length; i += 2352) if (d[i+15] === 2 && d[i+18] & 32) return false;
+    }
+    return true;
+  }
+
+  async function formatos(j){
     if (j.tipo === 'bin') return {aviso:'O .bin só é convertido junto com o .cue. Anexe também o .cue.'};
     if (j.falta.length) return {aviso:'Anexe também: ' + j.falta.join(', ')};
     const t = {chd:'CHD (DuckStation, PCSX2, NetherSX2, PPSSPP)', bincue:'BIN + CUE em ZIP (PS1: DuckStation, ARMSX1)', iso:'ISO (PS2 / PSP)', cso:'CSO (PSP e PS2)', gz:'ISO.GZ (PS2: PCSX2, NetherSX2, ARMSX2)'};
@@ -217,12 +266,15 @@ const Roms = (() => {
   }
 
   // Devolve {nome, blob}[]
-  async function converter(j, para, base){
+  async function converter(j, para, base, con){
     const um = (e, blob) => [{nome:base + '.' + e, blob}];
     const par = (bin, c) => [{nome:base + '.bin', blob:bin}, {nome:base + '.cue', blob:c}];
     const simples = modo => new Blob([cue(base + '.bin', [{num:1, inicio:0, modo}])]);
     if (para === 'zip') return [j.arquivo, ...j.extras].map(f => ({nome:f.name, blob:f}));
     let bin, iso, modo = 2;
+    if (con.extra) return Outros.converter(j, para, base, con);
+    if (con.cart) return um(para, await Cartuchos.converter(j, para, con));
+    if (con.id === 'n64') return um(para, await N64.converter(j.arquivo, para));
     if (j.tipo === 'chd') {
       const r = await Chd.extrair(await Chd.abrir(j.arquivo));
       if (r.iso) iso = r.iso;
@@ -240,6 +292,12 @@ const Roms = (() => {
       const s = await setor(iso);
       if (s.tam !== 2048) { bin = await limpar(iso, s.tam); iso = null; modo = s.modo; }
     }
+    // Em consoles de CD, um ISO precisa virar disco de CD, não de DVD
+    if (iso && con.modo === 1 && j.tipo !== 'chd') {
+      if (para === 'chd') return um('chd', await Chd.criar({faixas:[{tipo:'MODE1', setor:2048, pre:0, dados:iso}]}));
+      if (para === 'bincue') return par(iso, new Blob(['FILE "' + base + '.bin" BINARY\r\n  TRACK 01 MODE1/2048\r\n    INDEX 01 00:00:00\r\n']));
+    }
+    if (iso && con.modo === 2 && para === 'chd' && j.tipo !== 'chd') { bin = await isoParaBin(iso); iso = null; }
     if (para === 'chd') return um('chd', await Chd.criar(iso ? {iso} : {faixas:[{tipo:'MODE' + modo + '_RAW', setor:2352, pre:0, dados:bin}]}));
     if (para === 'bincue') return iso ? par(await isoParaBin(iso), simples(2)) : par(bin, simples(modo));
     if (!iso) iso = await binParaIso(bin, 2352);

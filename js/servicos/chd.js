@@ -181,7 +181,11 @@ const Chd = (() => {
     if (codec === 'flac') return flac(d.subarray(1), n, d[0] === 66);
     if (codec === 'zstd') {
       try { return new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('zstd'))).arrayBuffer()); }
-      catch { throw new Error('este CHD usa zstd, que este navegador não descompacta'); }
+      catch {
+        // navegadores sem zstd nativo usam a biblioteca fzstd
+        if (window.fzstd) return window.fzstd.decompress(d);
+        throw new Error('não foi possível carregar o descompactador zstd; confira a internet');
+      }
     }
     throw new Error('compressão CHD não suportada: ' + codec);
   }
@@ -216,8 +220,9 @@ const Chd = (() => {
       p = num(m, 8, 8);
     }
     c.dvd = c.meta.some(m => m.tag === 'DVD ');
-    c.faixas = c.meta.filter(m => m.tag === 'CHT2' || m.tag === 'CHTR').map(m => Object.fromEntries(m.texto.trim().split(/\s+/).map(x => x.split(':'))));
-    if (!c.dvd && !c.faixas.length) throw new Error('este CHD não é de CD nem de DVD (GD-ROM de Dreamcast não é suportado)');
+    c.faixas = c.meta.filter(m => m.tag === 'CHT2' || m.tag === 'CHTR' || m.tag === 'CHGD').map(m => Object.fromEntries(m.texto.trim().split(/\s+/).map(x => x.split(':'))));
+    c.gd = c.meta.some(m => m.tag === 'CHGD');
+    if (!c.dvd && !c.faixas.length) throw new Error('este CHD não é de CD, DVD nem GD-ROM');
     return c;
   }
 
@@ -304,7 +309,7 @@ const Chd = (() => {
   }
 
   // Grava um CHD. origem: {iso} ou {faixas:[{tipo, dados, setor, pre, v}]}
-  async function criar({iso, faixas}){
+  async function criar({iso, faixas, gd}){
     const dvd = !!iso, hb = dvd ? 4096 : 19584, dados = Roms.saida(), mapaCru = [], sha = sha1();
     let buf = new Uint8Array(hb), n = 0, pos = 124, total = 0;
     const comprimir = async d => new Uint8Array(await (await Roms.passar(new Blob([d]), new CompressionStream('deflate-raw'))).arrayBuffer());
@@ -341,8 +346,10 @@ const Chd = (() => {
             await por(s, 2448);
           }
         }
-        for (let k = q; k % 4; k++) await por(new Uint8Array(0), 2448);
-        meta.push(['CHT2', 'TRACK:' + (i+1) + ' TYPE:' + f.tipo + ' SUBTYPE:NONE FRAMES:' + q + ' PREGAP:' + f.pre + ' PGTYPE:' + (f.v ? 'V' + f.tipo : 'MODE1') + ' PGSUB:NONE POSTGAP:0']);
+        const pad = f.pad || 0;
+        for (let k = 0; k < pad; k++) await por(new Uint8Array(0), 2448);
+        for (let k = q + pad; k % 4; k++) await por(new Uint8Array(0), 2448);
+        meta.push([gd ? 'CHGD' : 'CHT2', 'TRACK:' + (i+1) + ' TYPE:' + f.tipo + ' SUBTYPE:NONE FRAMES:' + (q + pad) + (gd ? ' PAD:' + pad : '') + ' PREGAP:' + f.pre + ' PGTYPE:' + (f.v ? 'V' + f.tipo : 'MODE1') + ' PGSUB:NONE POSTGAP:0']);
       }
     }
     if (n) await fechar();

@@ -13,7 +13,7 @@ Conversor de arquivos que roda no navegador. Os arquivos são processados no seu
 | Documentos | PDF, DOCX, ODT | PDF, DOCX, TXT, Markdown, HTML |
 | Imagens | PNG, JPG, WEBP, GIF, BMP, SVG | PNG, JPG, WEBP, PDF |
 | Áudio e vídeo | MP3, WAV, OGG, FLAC, M4A, AAC, MP4, MOV, WEBM | MP3, WAV (WEBM e MP4 para vídeos) |
-| ROMs | CHD, CUE + BIN, ISO, IMG, CSO, GZ, M3U | CHD, BIN + CUE (ZIP), ISO, CSO, ISO.GZ, conforme o jogo |
+| ROMs (uma página por console) | CHD, CUE + BIN, ISO, IMG, CSO, GZ, M3U, Z64, N64 e ROMs de NES, SNES, Mega Drive, Game Boy, GBA, DS, 3DS, Dreamcast, GameCube, Wii e Xbox | CHD, BIN + CUE (ZIP), ISO, CSO, ISO.GZ, Z64, N64, conforme o console |
 
 A saída nunca repete o formato de entrada. Algumas opções dependem do navegador.
 
@@ -43,11 +43,15 @@ js/ui/            interface de cada página
 
 ## Bibliotecas
 
-As ROMs não usam bibliotecas externas. As outras páginas usam SheetJS, jsPDF, jsPDF-AutoTable, docx, marked, DOMPurify, PDF.js, Mammoth, JSZip e lamejs. Cada uma tem sua própria licença.
+As ROMs usam a fzstd (abrir zstd) e a @hpcc-js/wasm-zstd (compactar 3DS). As outras páginas usam SheetJS, jsPDF, jsPDF-AutoTable, docx, marked, DOMPurify, PDF.js, Mammoth, JSZip e lamejs. Cada uma tem sua própria licença.
 
 ## Limitações
 
 - ROMs: só CHD versão 5, de CD ou DVD (sem GD-ROM); o ZIP vai até 4 GB.
+- 3DS: a compactação exige ROM descriptografada. O app verifica isso em `.3ds`, `.cci`, `.cxi`, `.app`, `.cia` e nos arquivos dentro de pacotes, inclusive nos já compactados, mas não descriptografa.
+- 3DS: os pacotes `.bcci`, `.bcxi` e `.bcia` (Azahar 2127.0 ou mais novo) podem ser compactados, descompactados ou extraídos para ZIP. Para criar um, anexe juntos o jogo e os `.cia` de atualização e DLC.
+- Offline: publicado em um endereço https, o site pode ser instalado e guarda as bibliotecas externas na primeira visita com internet. Abrindo o `index.html` direto do disco não há modo offline, Worker nem cancelamento.
+- Testes dos conversores de ROM: `npm test` (Node 22.15 ou mais novo e o comando `tar`).
 - Documentos: o foco é o texto; layout, imagens e tabelas podem se perder.
 - PDF escaneado não tem texto para extrair. `.doc` antigo não é aceito.
 - No PDF gerado a partir de texto ou documentos, emojis e alfabetos não latinos saem como `?`.
